@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<!--
+  GEN AI — Three.js r128 (vanilla ESM + CDN).
+  Serve over HTTP for reliable font + module loading, e.g.:
+    npx --yes serve -p 5500 .
+  Then open http://localhost:5500/gen-ai-3d.html
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GEN AI — 3D</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      overflow: hidden;
+      width: 100%;
+      height: 100%;
+      background: #000010;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.128.0/build/three.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "https://unpkg.com/three@0.128.0/examples/jsm/controls/OrbitControls.js";
+    // r128: FontLoader + TextGeometry are exported from the core build, not a separate jsm file.
+    import { EffectComposer } from "https://unpkg.com/three@0.128.0/examples/jsm/postprocessing/EffectComposer.js";
+    import { RenderPass } from "https://unpkg.com/three@0.128.0/examples/jsm/postprocessing/RenderPass.js";
+    import { UnrealBloomPass } from "https://unpkg.com/three@0.128.0/examples/jsm/postprocessing/UnrealBloomPass.js";
+    import { Reflector } from "https://unpkg.com/three@0.128.0/examples/jsm/objects/Reflector.js";
+
+    const FONT_URL = "https://threejs.org/examples/fonts/helvetiker_bold.typeface.json";
+
+    const clock = new THREE.Clock();
+    let composer;
+    let controls;
+    let textGroup;
+    let pointLight;
+    let renderer;
+    let camera;
+    let scene;
+    let groundMirror;
+
+    function makeGradientBackground() {
+      const c = document.createElement("canvas");
+      c.width = 4;
+      c.height = 512;
+      const ctx = c.getContext("2d");
+      const g = ctx.createLinearGradient(0, 0, 0, 512);
+      g.addColorStop(0, "#000010");
+      g.addColorStop(1, "#050520");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 4, 512);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createParticleField(count) {
+      const positions = new Float32Array(count * 3);
+      const spread = 24;
+      for (let i = 0; i < count; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * spread;
+        positions[i * 3 + 1] = (Math.random() - 0.5) * spread;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * spread;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.PointsMaterial({
+        color: 0xffffff,
+        size: 0.045,
+        sizeAttenuation: true,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false,
+      });
+      return new THREE.Points(geo, mat);
+    }
+
+    function centerGeometry(geometry) {
+      geometry.computeBoundingBox();
+      const bb = geometry.boundingBox;
+      const cx = (bb.max.x + bb.min.x) / 2;
+      const cy = (bb.max.y + bb.min.y) / 2;
+      const cz = (bb.max.z + bb.min.z) / 2;
+      geometry.translate(-cx, -cy, -cz);
+    }
+
+    function initScene(font) {
+      scene = new THREE.Scene();
+      scene.background = makeGradientBackground();
+
+      camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+      camera.position.set(0, 0.35, 5);
+
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: false,
+        powerPreference: "high-performance",
+      });
+      renderer.setPixelRatio(window.devicePixelRatio);
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.physicallyCorrectLights = true;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      document.body.appendChild(renderer.domElement);
+
+      controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.autoRotate = false;
+      controls.minDistance = 2.5;
+      controls.maxDistance = 14;
+      controls.target.set(0, 0, 0);
+
+      const ambient = new THREE.AmbientLight(0xffffff, 0.4);
+      scene.add(ambient);
+
+      const key = new THREE.DirectionalLight(0xffffff, 1.5);
+      key.position.set(6, 10, 8);
+      scene.add(key);
+
+      pointLight = new THREE.PointLight(0x00ffff, 2, 40, 2);
+      scene.add(pointLight);
+
+      const rim = new THREE.DirectionalLight(0xaa00ff, 1);
+      rim.position.set(0, 2, -12);
+      scene.add(rim);
+
+      const textGeo = new THREE.TextGeometry("GEN AI", {
+        font,
+        size: 0.55,
+        height: 0.4,
+        curveSegments: 16,
+        bevelEnabled: true,
+        bevelThickness: 0.03,
+        bevelSize: 0.02,
+        bevelOffset: 0,
+        bevelSegments: 5,
+      });
+      centerGeometry(textGeo);
+
+      const mainMat = new THREE.MeshStandardMaterial({
+        color: 0x00aaff,
+        metalness: 0.9,
+        roughness: 0.1,
+        envMapIntensity: 1.2,
+      });
+
+      const mainMesh = new THREE.Mesh(textGeo, mainMat);
+
+      const wireMat = new THREE.MeshBasicMaterial({
+        color: 0xc8d0e0,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.45,
+      });
+      const wireMesh = new THREE.Mesh(textGeo, wireMat);
+      wireMesh.scale.setScalar(1.008);
+
+      textGroup = new THREE.Group();
+      textGroup.add(mainMesh);
+      textGroup.add(wireMesh);
+      textGroup.position.y = 0.35;
+      scene.add(textGroup);
+
+      const particles = createParticleField(2000);
+      scene.add(particles);
+
+      const floorSize = 40;
+      const dpr = window.devicePixelRatio;
+      groundMirror = new Reflector(new THREE.PlaneGeometry(floorSize, floorSize), {
+        clipBias: 0.003,
+        textureWidth: Math.min(4096, window.innerWidth * dpr),
+        textureHeight: Math.min(4096, window.innerHeight * dpr),
+        color: 0x1a1a2e,
+      });
+      groundMirror.rotation.x = -Math.PI / 2;
+      groundMirror.position.y = -1.15;
+      scene.add(groundMirror);
+
+      composer = new EffectComposer(renderer);
+      composer.setPixelRatio(window.devicePixelRatio);
+      composer.setSize(window.innerWidth, window.innerHeight);
+      const renderPass = new RenderPass(scene, camera);
+      composer.addPass(renderPass);
+      const bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(window.innerWidth, window.innerHeight),
+        0.8,
+        0.4,
+        0.2,
+      );
+      composer.addPass(bloomPass);
+
+      window.addEventListener("resize", onResize);
+    }
+
+    function onResize() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const dpr = window.devicePixelRatio;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(w, h, false);
+      composer.setPixelRatio(dpr);
+      composer.setSize(w, h);
+      if (groundMirror && groundMirror.getRenderTarget) {
+        const rt = groundMirror.getRenderTarget();
+        const rw = Math.min(4096, Math.floor(w * dpr));
+        const rh = Math.min(4096, Math.floor(h * dpr));
+        rt.setSize(rw, rh);
+      }
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const delta = clock.getDelta();
+      const t = clock.getElapsedTime();
+
+      if (textGroup) {
+        const ease = 0.5 + 0.5 * Math.sin(t * 0.35);
+        const spin = t * 0.55 + ease * 0.08;
+        textGroup.rotation.y = spin;
+        const tiltDeg = 10 * (Math.PI / 180);
+        textGroup.rotation.x = Math.sin(t * 0.9) * tiltDeg;
+      }
+
+      if (pointLight && textGroup) {
+        const r = 4.2;
+        const a = textGroup.rotation.y;
+        pointLight.position.set(Math.cos(a) * r, 1.1, Math.sin(a) * r);
+      }
+
+      controls.update();
+      composer.render(delta);
+    }
+
+    const loader = new THREE.FontLoader();
+    loader.load(
+      FONT_URL,
+      (font) => {
+        initScene(font);
+        animate();
+      },
+      undefined,
+      (err) => {
+        console.error("Font load failed:", err);
+        document.body.innerHTML =
+          "<p style='color:#fff;font-family:sans-serif;padding:2rem'>Could not load font (check network / CORS). Open this file via a local server if needed.</p>";
+      },
+    );
+  </script>
+</body>
+</html>

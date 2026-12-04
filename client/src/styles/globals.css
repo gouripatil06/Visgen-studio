@@ -1,0 +1,227 @@
+@import "tailwindcss";
+
+@theme {
+  --color-vg-bg: #0a0a14;
+  --color-vg-purple: #7f77dd;
+  --color-vg-teal: #5dcaa5;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  --vg-bg: #0a0a14;
+  --vg-text: rgba(255, 255, 255, 0.88);
+  --vg-muted: rgba(255, 255, 255, 0.35);
+  --vg-purple: #7f77dd;
+  --vg-teal: #5dcaa5;
+  --vg-panel: rgba(255, 255, 255, 0.04);
+  --vg-border: rgba(255, 255, 255, 0.1);
+  --vg-transition: 200ms ease;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--vg-text);
+  background: var(--vg-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+.vg-app-shell {
+  position: relative;
+  min-height: 100%;
+  overflow: hidden;
+  background: var(--vg-bg);
+}
+
+.vg-orbs {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.vg-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+}
+
+.vg-orb-purple {
+  width: 420px;
+  height: 420px;
+  top: -120px;
+  right: -80px;
+  background: rgba(83, 74, 183, 0.25);
+}
+
+.vg-orb-teal {
+  width: 380px;
+  height: 380px;
+  bottom: -100px;
+  left: -100px;
+  background: rgba(13, 110, 86, 0.2);
+}
+
+.vg-orb-pink {
+  width: 320px;
+  height: 320px;
+  top: 42%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(212, 83, 126, 0.12);
+}
+
+.vg-panel {
+  background: rgba(255, 255, 255, 0.04);
+  border: 0.5px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04);
+  transition: border-color var(--vg-transition), box-shadow var(--vg-transition);
+}
+
+.vg-text-muted {
+  color: var(--vg-muted);
+}
+
+.vg-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  outline: none;
+}
+
+.vg-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--vg-purple);
+  cursor: pointer;
+  transition: transform var(--vg-transition);
+}
+
+.vg-range::-webkit-slider-thumb:hover {
+  transform: scale(1.08);
+}
+
+.vg-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: none;
+  border-radius: 50%;
+  background: var(--vg-purple);
+  cursor: pointer;
+}
+
+.vg-range::-moz-range-track {
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.vg-shimmer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    105deg,
+    transparent,
+    transparent 12px,
+    rgba(255, 255, 255, 0.02) 12px,
+    rgba(255, 255, 255, 0.02) 13px
+  );
+  opacity: 0.6;
+}
+
+.vg-shimmer-active {
+  animation: vg-shimmer-move 1.2s linear infinite;
+}
+
+@keyframes vg-shimmer-move {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 40px 0;
+  }
+}
+
+.vg-canvas-shimmer .vg-shimmer {
+  opacity: 0.85;
+}
+
+.vg-toast-enter {
+  animation: vg-toast-in 220ms ease forwards;
+}
+
+@keyframes vg-toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.vg-fade-in {
+  animation: vg-fade 400ms ease forwards;
+}
+
+@keyframes vg-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Fullscreen preview: stretch past square inline size so image can use the whole display */
+.vg-preview-frame:fullscreen,
+.vg-preview-frame:-webkit-full-screen {
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  max-height: none !important;
+  aspect-ratio: unset !important;
+  border-radius: 0;
+}
+
+.vg-preview-frame:fullscreen img,
+.vg-preview-frame:-webkit-full-screen img {
+  max-width: 100% !important;
+  max-height: 100% !important;
+  width: auto !important;
+  height: auto !important;
+  object-fit: contain;
+}
+
+/* Fullscreen video element (same UX as full-screen image: letterboxed, sharp, native controls) */
+video.vg-preview-video:fullscreen,
+video.vg-preview-video:-webkit-full-screen {
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: contain;
+  background: #000;
+}
