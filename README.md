@@ -1,4 +1,7 @@
 # VisGen Studio
+![Screenshot 1](Screenshot%202026-06-13%20210154.png)
+![Screenshot 2](Screenshot%202026-06-13%20212407.png)
+![Screenshot 3](Screenshot%202026-06-13%20221009.png)
 
 Full-stack multimodal GenAI web app: **text → image** and **image → video** with a glassmorphism UI and local history on the server.
 
